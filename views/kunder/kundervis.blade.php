@@ -57,7 +57,104 @@
                     </div>
                 </div>
             </div>
-            
+            <!-- Luqmanarshad469@gmail.com -->
+             <div class="widget widget-orange">
+                <div class="widget-title">
+                    <h3><i class="icon-gear"></i>vælg salgsbruger</h3>
+                </div>
+                <div class="widget-content">
+                    <div id="msg2"></div>
+                    
+                    <div style="overflow-x:auto;">
+                        @if(Auth::user()->role != 'salg' && Auth::user()->role != 'employee' )
+                        <button id="unassignBtn" class="btn btn-warning">fravælg</button>
+                        @endif
+                    <table cellpadding="0" cellspacing="0" border="0" class="table table-responsive table-striped display" width="100%">      
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>Navn</th>
+                                <th>Role</th>
+                                <th>E-mail</th>
+                                 
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            $medarbejder = DB::table('users')
+                                ->join('users_metadata', 'users_metadata.user_id', '=', 'users.id')
+                                ->join('users_companies', 'users_companies.user_id', '=', 'users.id')
+                                ->leftJoin('kunder', function ($join) use ($kunde) {
+                                    $join->on('kunder.salg_assign_user_idFk', '=', 'users.id')
+                                        ->where('kunder.id', '=', $kunde->id);
+                                })
+                                ->where('users_companies.company_id', '=', $fetchCompany->id);
+
+                                if(auth()->user()->role === 'salg'){
+                                    $medarbejder = $medarbejder->where('users.id', '=', auth()->user()->id);
+                                }
+
+                            $medarbejder = $medarbejder
+                                ->where('users.role', 'salg')
+                                ->select(
+                                    'users.default',
+                                    'users.email',
+                                    'users.password',
+                                    'users.permissions',
+                                    'users.status',
+                                    'users.id',
+                                    'users_metadata.first_name',
+                                    'users_metadata.last_name',
+                                    'users.role',
+                                    'users.default2',
+                                    'kunder.salg_assign_user_idFk',
+                                    'kunder.user_idFk'
+                                )
+                                ->distinct()
+                                ->get();
+                            ?>
+                            @if(count($medarbejder) == 0)
+                            <tr>
+                                <td colspan="7"><center><b>Du mangler at oprette en kontaktperson</b></center></td>
+                            </tr>
+                            @endif
+                            <?php $i=0; ?>
+                            @foreach($medarbejder as $kp) 
+                            <?php  $i++;  ?>
+                            <tr>
+                               @if(Auth::user()->role != 'salg' && Auth::user()->role != 'employee' )
+                                <td>
+                            <input 
+                                type="radio" 
+                                name="default2" 
+                                value="{{ $kp->id }}"
+                                {{ ($kp->salg_assign_user_idFk == $kp->id || $kp->user_idFk == $kp->id) ? 'checked' : '' }}
+                                onclick="assignCustomer({{ $kp->id }}, {{ $kunde->id }})"
+                            >
+                                </td>
+                                @else
+                                <td></td>
+                                @endif
+                                <td>{{ $kp->first_name.$kp->last_name ?? ''}}</td>
+                                <th>{{ $kp->role ?? ''}}</th>
+                                <th>{{ $kp->email ?? ''}}</th>
+                                
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    </div>
+                    <div>
+                        <br>
+                        <!-- <center>
+                            <b>
+                                <a href="{{ secure_url("/kunder/kontaktopret/".$kunde->id) }}"> Tilføj kontaktperson</a>
+                            </b>
+                        </center> -->
+                    </div>
+                </div>
+            </div>
+             <!-- end -->
             <div class="widget widget-orange">
                 <div class="widget-title">
                     <h3><i class="icon-gear"></i> Kontaktpersoner</h3>
@@ -262,6 +359,34 @@ $(document).ready(function() {
 	if (!$("input[name='default']:checked").val()) {
        $('#default_1').prop('checked', true);
     }
+});
+ 
+</script>
+<script>
+function assignCustomer(userId, kundeId) {
+    $.post('{{ secure_url("/assign/customer") }}', {
+        id: userId,
+        cid: kundeId,
+        _token: '{{ csrf_token() }}'
+    }).done(function(data) {
+        $('#msg2').append(data);
+        $('.alert').fadeOut(5000);
+    });
+}
+
+// Unassign button
+$('#unassignBtn').on('click', function() {
+    $.post('{{ secure_url("/assign/customer") }}', {
+        id: null,           // null = unassign
+        cid: {{ $kunde->id }},
+        _token: '{{ csrf_token() }}'
+    }).done(function(data) {
+        $('#msg2').append(data);
+        $('.alert').fadeOut(5000);
+
+        // Uncheck all radios
+        $('input[name="default2"]').prop('checked', false);
+    });
 });
 </script>
 @endsection

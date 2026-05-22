@@ -28,7 +28,11 @@
     <div class="col-lg-12 col-md-12 col-sm-12">
 
 <?php
-$kunder = DB::table('kunder')->where('company_id','=',$fetchCompany->id)->where('deaktiveret','=',0)->get();
+$kunder = DB::table('kunder')->where('company_id','=',$fetchCompany->id)->where('deaktiveret','=',0);
+if (auth()->user()->role === 'salg') {
+		$kunder->where('salg_assign_user_idFk', auth()->user()->id);
+}
+$kunder =$kunder->get();
 $besked = session('message','');
 ?>
 

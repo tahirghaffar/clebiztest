@@ -2150,7 +2150,6 @@ $mytghcounter = 0;
                             </div>
                         </div>
                     </div>
-
                     <div class="widget widget-blue">
                         <div class="widget-title">
                             <h3><i class="icon-plus-sign"></i> Kommentar</h3>
@@ -2166,6 +2165,7 @@ $mytghcounter = 0;
                             </div>
                         </div>
                     </div>
+                  
 
                 </div>
             </div>
@@ -3914,7 +3914,7 @@ $mytghcounter = 0;
                     <div>
                         <h4>Dokumenter du kan tilføje tilbudsgenerering</h4>
                         <ul id="sortable2" class="droptrue" style="min-height: 50px">
-                        @if(@$getSkabelon->relation==1)
+                        <!-- @if(@$getSkabelon->relation==1)
                             @if(!in_array("skab_forside",@$baseSider))
                                 <li class="ui-state-default finger btn-success btn-sm" data-type="skabelon" data-id="intro" id="skab_forside">Forside (Fra skabelon)</li>
                             @endif
@@ -3964,7 +3964,59 @@ $mytghcounter = 0;
                             @if(!in_array("skab_aftale",@$baseSider))
                                 <li class="ui-state-default finger btn-success btn-sm" data-type="skabelon" data-id="aftale" id="skab_aftale">Serviceaftale (Fra skabelon)</li>
                             @endif
-                        @endif
+                        @endif -->
+                        <!-- old remove  work -->
+                        @php
+                        $items = explode(',', $tilbud_data->dokumenterSorted_cus_smp_old_remove);
+
+                        $skabelon_inhold = DB::table('skabeloner')
+                            ->where('skabeloner.id','=',@$tilbud_data->skabelon)
+                            ->first();
+                        @endphp
+
+                        @foreach($items as $item)
+
+                            @php
+                            $id = trim($item);
+
+                            // Default name
+                            $name = str_replace('skab_', '', $id);
+                            $name = str_replace('_', ' ', $name);
+                            $name = ucwords($name);
+
+                            // Special condition when type == 10
+                            if ($skabelon_inhold && $skabelon_inhold->type == 10) {
+                                if ($id == 'skab_hotline2') {
+                                    $name = 'Økonomi';
+                                } elseif ($id == 'skab_rengoring') {
+                                    $name = 'Kundecenter';
+                                }
+                                elseif ($id == 'skab_hotline3') {
+                                    $name = 'Serviceplanhaveservice';
+                                }
+                                
+                                elseif ($id == 'skab_serviceaftalefacility') {
+                                    $name = 'Serviceaftale';
+                                }
+                                elseif ($id == 'skab_nservice') {
+                                    $name = 'Serviceplan';
+                                }
+                            }
+                            @endphp
+
+                            @if($tilbud_data->dokumenterSorted_cus_smp_old_remove)
+                                <li class="ui-state-default finger btn-success btn-sm"
+                                    data-type="skabelon"
+                                    data-id="{{ $id }}"
+                                    id="{{ $id }}">
+                                    
+                                    {{ $name }} (Fra skabelon)
+
+                                </li>
+                            @endif
+
+                        @endforeach
+                        <!-- end -->
                         @foreach(@$dokumenter as $d)
                             @if(!in_array("doc_".@$d->id ,@$baseSider))
                                 <li class="ui-state-highlight finger btn-info btn-sm" data-type="dokument" data-id="{{  @$d->id }}" id="doc_{{  @$d->id }}">{{ @$d->titel }}</li>

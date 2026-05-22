@@ -49,7 +49,7 @@ class KalanderController extends Controller{
             $fetchCompany = DB::table('companies')
             ->join('users_companies','users_companies.company_id','=','companies.id')
             ->where('users_companies.user_id','=',Auth::user()->id)
-            ->first(array('companies.*'));
+            ->first(array('companies.*'));  
 
             return view('/dokumenter/kalender',[
                 'menu'=>$menu,
@@ -154,16 +154,40 @@ class KalanderController extends Controller{
             $year_start=date("Y", $input['start']);
             $company_id=$input['company_id'];
 
-            $row = DB::table("paamindelser")->where('company_id','=',$company_id)->orderBy("tidspunkt","ASC")->get();
+            // $row = DB::table("paamindelser")->where('company_id','=',$company_id)->orderBy("tidspunkt","ASC")->get();
+ 
+            $row = DB::table('paamindelser')
+                ->join('kunder', 'kunder.id', '=', 'paamindelser.kunde_id')
+                ->where('paamindelser.company_id', '=', $company_id);
 
-            //$data=file_get_contents('http://www.kayaposoft.com/enrico/json/v1.0/index.php?action=getPublicHolidaysForYear&year='.$year_start.'&country=dnk');
+            if (auth()->user()->role === 'salg') {
+                $row->where(function ($query) {
+                    $query->where([
+                        'kunder.kunder_user_role' => 'salg',
+                        'kunder.user_idFk' => auth()->user()->id
+                    ])
+                    ->orWhere('kunder.salg_assign_user_idFk', auth()->user()->id);
+                });
+            }
+
+            $row = $row->orderBy('paamindelser.tidspunkt', 'ASC')->get();
             echo '[';
             foreach($row as $itm){
-                $results = DB::table('kunder')->where("id","=",$itm->kunde_id)->where("company_id","=",$company_id)->get();
+                $results = DB::table('kunder')->where("id","=",$itm->kunde_id)->where("company_id","=",$company_id);
+                if (auth()->user()->role === 'salg') {
+                    $results->where(function ($query) {
+                        $query->where([
+                            'kunder_user_role' => 'salg',
+                            'user_idFk' => auth()->user()->id
+                        ])
+                        ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                    });
+                }
+                $results = $results->get();
 
                 $kundN = (!empty($results[0]->navn)) ? $results[0]->navn : '';
                 $start=date("Y-m-d H:i:s",$itm->tidspunkt);
-                $temp_arr = array("title"=>$itm->status.' @ '.$kundN,"id"=>$itm->id,"start"=>$start,"allDay"=>false,"url"=> secure_url("/kalendernote/paamindelseret/".$itm->kunde_id."/".$itm->id));
+                $temp_arr = array("title"=>$itm->status.' @ '.$kundN,"id"=>$itm->id,"start"=>$start,"allDay"=>false,"url"=> secure_url("/kalendernote/paamindelseret/".$itm->kunde_id."/".$itm->id)); 
                 echo json_encode($temp_arr).',';
             }
             echo '{}';
@@ -303,8 +327,7 @@ class KalanderController extends Controller{
             }
 
             $paamindelse = DB::table('paamindelser')->where('id','=',$uid)->where('kunde_id','=',$id)->first();
-
-
+ 
             $has_admin = $this->has_access('is_admin');
             return view('/kunder/paamindelseret',[
                 'id'=>$id,

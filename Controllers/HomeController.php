@@ -58,15 +58,34 @@ class HomeController extends Controller
                                         ->where('tidspunkt','<=',mktime(23,59,59, date("m", time()), date("d",time()), date("Y",time())))
                                         ->orderby('tidspunkt','ASC')
                                         ->get();
-                if(!empty($paamindelser))
-                {
-                    foreach($paamindelser as $i=>$p)
-                    {
-                        $kunde[$p->id] = DB::table('kunder')->where('id','=',$p->kunde_id)->first(); 
-                    }
-                }
+                if (!empty($paamindelser))
+{
+    foreach ($paamindelser as $i => $p)
+    {
+        $query = DB::table('kunder')
+            ->where('id', '=', $p->kunde_id);
+
+        if (auth()->user()->role === 'salg') {
+            $query->where('salg_assign_user_idFk', auth()->user()->id);
+        }
+
+        // always assign something (even null)
+        $kunde[$p->id] = $query->first();
+    }
+}
             
-            $tilbud = DB::table('tilbud')->where('tilbud.company_id','=',$fetchCompany->id)->orderby('id','DESC')->take(8)->get(array('tilbud.id','tilbud.titel','tilbud.tilbudOprettet','tilbud.tilbudRettet','tilbud.status','tilbud.kundeid','tilbud.offer_name'));
+            $tilbud = DB::table('tilbud')->where('tilbud.company_id','=',$fetchCompany->id)->orderby('id','DESC')->take(8);
+            if (auth()->user()->role === 'salg') {
+                $tilbud->join('kunder', 'kunder.id', '=', 'tilbud.kundeid')
+                    ->where(function ($query) {
+                        $query->where(function ($q) {
+                            $q->where('kunder.kunder_user_role', 'salg')
+                            ->where('kunder.user_idFk', auth()->id());
+                        })
+                        ->orWhere('kunder.salg_assign_user_idFk', auth()->id());
+                    });
+            }
+            $tilbud = $tilbud->get(array('tilbud.id','tilbud.titel','tilbud.tilbudOprettet','tilbud.tilbudRettet','tilbud.status','tilbud.kundeid','tilbud.offer_name'));
             }
             $noter = DB::table('admin_opdateringer')->orderby('id','DESC')->take(6)->get();
             $dagenspamindelser = array();

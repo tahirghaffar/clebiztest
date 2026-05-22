@@ -7154,11 +7154,12 @@ class TilbudController extends Controller
     }
 
     public function saveTekstTilbudPopup(Request $request, $id)
-    {    
+    {     
             try
             {  
                         $input = array();
                         $input = $request->input();
+
                        
                         if (isset($input['offer_name']) && Str::contains($input['offer_name'], 'tilbud/vinduespolering')) {
                             $input['offer_name'] = 'vindues';
@@ -7203,7 +7204,20 @@ class TilbudController extends Controller
                                             ->where('company_id','=',$fetchCompany->id)
                                             ->first();
  
+                        $drag_value = self::getTemplateType($tilbud_temp->skabelon);
+                        $drag_value['type'];
+                        $old_name = $drag_value['val']; 
+                        $new_name = $tilbud_temp->dokumenterSorted_cus_smp_new;
+                        $oldArray = explode(',', $old_name);
+                        $newArray = explode(',', $new_name);
+
+                        // Get values that are in old but not in new
+                        $removedValues = array_diff($oldArray, $newArray);
+                        $removedString = implode(', ', $removedValues);
+                      
+  
  
+
                         if(!empty($tilbud_temp->kundeNewOrOld) && $tilbud_temp->kundeNewOrOld == 'kundeNew')
                         {
                             $tilbud_temp_arr_data =DB::table('tilbud_temp')
@@ -7215,6 +7229,16 @@ class TilbudController extends Controller
                                                 ->where('company_id','=',@$fetchCompany->id)
                                                 ->first();
                             // die('gdfgdfgdfgdfgdfgdfgdfg');
+
+                            if(auth()->user()->role === 'salg'){
+                                        $kunder_user_role = 'salg';
+                                $user_idFk = auth()->user()->id;
+                                $salg_assign_user_idFk = auth()->user()->id;
+                            }else{
+                                $kunder_user_role = "NULL";
+                                $user_idFk = "NULL";
+                                $salg_assign_user_idFk = "NULL";
+                            }
                             $kunde_insert_id = DB::table('kunder')
                                                     ->insertGetId(array(
                                                                         'company_id' => @$kunder_temp->company_id,
@@ -7229,6 +7253,8 @@ class TilbudController extends Controller
                                                                         'seneste_aktivitet' => @$kunder_temp->seneste_aktivitet,
                                                                         'deaktiveret' => @$kunder_temp->deaktiveret,
                                                                         'mobiltelefon' => @$kunder_temp->mobiltelefon,
+                                                                        'kunder_user_role' => $kunder_user_role,
+                                                                        'salg_assign_user_idFk'=> $salg_assign_user_idFk,
                                                                         'being_user' => @$kunder_temp->being_user
                                                                 ));
                             
@@ -7272,6 +7298,7 @@ class TilbudController extends Controller
                                                                     'kundeNewOrOld' => @$tilbud_temp->kundeNewOrOld,
                                                                     'ren_hverdag' => @$tilbud_temp->ren_hverdag,
                                                                     'dato' => @$tilbud_temp->dato,
+                                                                    'opretcommentNote' => @$tilbud_temp->opretcommentNote,
                                                                     'timeloen' => @$tilbud_temp->timeloen,
                                                                     'materiale' => @$tilbud_temp->materiale,
                                                                     'loentillaeg' => @$tilbud_temp->loentillaeg,
@@ -7311,6 +7338,7 @@ class TilbudController extends Controller
                                                                     'old_template_selected' => @$tilbud_temp->old_template_selected,
                                                                     'new_template_selected' => @$tilbud_temp->new_template_selected,
                                                                     'dokumenterSorted_cus_smp_new' => @$tilbud_temp->dokumenterSorted_cus_smp_new,
+                                                                    'dokumenterSorted_cus_smp_old_remove'=> @$removedString,
                                                                     'priceNormal' => @$tilbud_temp->priceNormal,
                                                                     'priceVindueIndvendige' => @$tilbud_temp->priceVindueIndvendige,
                                                                     'priceVindueUdvendige' => @$tilbud_temp->priceVindueUdvendige,
@@ -8842,10 +8870,21 @@ class TilbudController extends Controller
                                 ->join('users_companies','users_companies.company_id','=','companies.id')
                                 ->where('users_companies.user_id','=',Auth::user()->id)
                                 ->first(array('companies.*'));
+         
             $tilbud = DB::table('tilbud')
-                        ->where('company_id','=',$fetchCompany->id)
-                        ->where('id','=',$id)
-                        ->first();
+                        ->where('tilbud.company_id','=',$fetchCompany->id)
+                        ->where('tilbud.id','=',$id);
+                        if (auth()->user()->role === 'salg') {
+                            $tilbud->join('kunder', 'kunder.id', '=', 'tilbud.kundeid')
+                                ->where(function ($query) {
+                                    $query->where(function ($q) {
+                                        $q->where('kunder.kunder_user_role', 'salg')
+                                        ->where('kunder.user_idFk', auth()->id());
+                                    })
+                                    ->orWhere('kunder.salg_assign_user_idFk', auth()->id());
+                                });
+                        }
+            $tilbud = $tilbud->first();  
             if(count((array)$tilbud) <= 0)
             {
                 // return response('<h1>Unauthorized Access</h1>', 402);
@@ -10897,7 +10936,85 @@ class TilbudController extends Controller
             }
         }
     }
-   
+    public static function getTemplateType($id)
+    {
+        // Search logic (same as before)
+        if ($id == 'basis' || $id == 'premium') {
+
+            $skabelon = DB::table('skabeloner')
+                ->where('titel', $id)
+                ->orderBy('id', 'ASC')
+                ->first();
+
+        } else {
+
+            $skabelon = DB::table('skabeloner')
+                ->where('id', $id)
+                ->first();
+        }
+
+        if (!$skabelon) {
+            return [
+                'type' => 'rengo',
+                'val'  => ''
+            ];
+        }
+
+        // Mapping ALL cases + their val strings
+        $map = [
+
+            0 => [
+                'type' => 'pre',
+                'val'  => ''
+            ],
+
+            3 => [
+                'type' => 'smp_new',
+                'val'  => ''
+            ],
+
+            4 => [
+                'type' => 'landsdaekkende_aftaler',
+                'val'  => 'skab_forside,skab_index,skab_intro,skab_profil,skab_rengoring,skab_service,skab_nservice,skab_eservice,skab_kviltest,skab_miljo,skab_personal,skab_ydelser'
+            ],
+
+            5 => [
+                'type' => 'simpel',
+                'val'  => 'skab_forside,skab_index,skab_intro,skab_profil,skab_rengoring,skab_service,skab_nservice,skab_eservice,skab_ydelser'
+            ],
+
+            6 => [
+                'type' => 'udvidet',
+                'val'  => 'skab_forside,skab_index,skab_intro,skab_profil,skab_rengoring,skab_service,skab_nservice,skab_eservice,skab_kviltest,skab_miljo,skab_personal,skab_ydelser'
+            ],
+
+            7 => [
+                'type' => 'vinduespolering',
+                'val'  => ''
+            ],
+
+            8 => [
+                'type' => 'hovedrengoring',
+                'val'  => ''
+            ],
+
+            9 => [
+                'type' => 'gulv',
+                'val'  => ''
+            ],
+
+            10 => [
+                'type' => 'facility_service',
+                'val'  => 'skab_forside,skab_index,skab_intro,skab_profil,skab_hotline2,skab_rengoring,skab_servicecenter,skab_hotline,skab_nservice,skab_hotline3,skab_serviceplanejendomsservice,skab_serviceplanvintertjeneste,skab_serviceaftalefacility,skab_kviltest,skab_miljo,skab_personal,skab_ydelser'
+            ],
+
+        ];
+
+        return $map[$skabelon->relation] ?? [
+            'type' => 'rengo',
+            'val'  => ''
+        ];
+    }
     public function postTemplate(Request $request, $id)
     {
         $title_search=false;

@@ -34,11 +34,11 @@
                         <label class="col-md-4 control-label">Prioritet</label>
                         <div class="col-md-8">
                             <select name="prioritet" class="form-control">
-                                <option value="Meget lav" {{ ($paamindelse->status == 'Meget lav') ? 'selected="selected"' : '' }}>Meget lav</option>
-                                <option value="Lav" {{ ($paamindelse->status == 'Lav') ? 'selected="selected"' : '' }}>Lav</option>
-                                <option value="Normal" {{ ($paamindelse->status == 'Normal') ? 'selected="selected"' : '' }}>Normal</option>
-                                <option value="Høj" {{ ($paamindelse->status == 'Høj') ? 'selected="selected"' : '' }}>Høj</option>
-                                <option value="Meget høj" {{ ($paamindelse->status == 'Meget høj') ? 'selected="selected"' : '' }}>Meget høj</option>
+                               <option value="Meget lav" {{ (optional($paamindelse)->status == 'Meget lav') ? 'selected' : '' }}>Meget lav</option>
+                                <option value="Lav" {{ (optional($paamindelse)->status == 'Lav') ? 'selected' : '' }}>Lav</option>
+                                <option value="Normal" {{ (optional($paamindelse)->status == 'Normal') ? 'selected' : '' }}>Normal</option>
+                                <option value="Høj" {{ (optional($paamindelse)->status == 'Høj') ? 'selected' : '' }}>Høj</option>
+                                <option value="Meget høj" {{ (optional($paamindelse)->status == 'Meget høj') ? 'selected' : '' }}>Meget høj</option>
                             </select>
                         </div>
                     </div>
@@ -46,7 +46,7 @@
                         <label class="col-md-4 control-label">Dato</label>
                         <div class="col-md-8">
                             <div class="input-group">
-                                <input type="text" name="dato" class="form-control datepicker " value="{{ date("d-m-Y",$paamindelse->tidspunkt) }}">
+                                <input type="text" name="dato" class="form-control datepicker " value="{{ isset($paamindelse->tidspunkt) ? date("d-m-Y", $paamindelse->tidspunkt) : '' }}">
                                 <span class="input-group-addon"><i class="icon-calendar"></i></span>
                             </div>
                         </div>
@@ -55,7 +55,7 @@
                         <label class="col-md-4 control-label">Tidspunkt</label>
                         <div class="col-md-8">
                                 <div class="input-group">
-                                  <input type="text" name="tidspunkt" class="form-control timepicker" value="{{ date("H:i:s",$paamindelse->tidspunkt) }}">
+                                  <input type="text" name="tidspunkt" class="form-control timepicker" value="{{ isset($paamindelse->tidspunkt) ? date("H:i:s", $paamindelse->tidspunkt) : '' }}">
                                   <span class="input-group-addon"><i class="icon-time"></i></span>
                                 </div>
                             </div>
@@ -63,7 +63,7 @@
                     <div class="form-group">
                         <label class="col-md-4 control-label">Note</label>
                         <div class="col-md-8">
-                            <textarea name="note" rows="5" class="form-control">{{ $paamindelse->note }}</textarea>
+                            <textarea name="note" rows="5" class="form-control">{{ $paamindelse->note ?? '' }}</textarea>
                         </div>
                     </div>
                     <input type="submit" value="Ret påmindelse" name="submit" class="col-md-12 btn btn-primary btn-lg" />

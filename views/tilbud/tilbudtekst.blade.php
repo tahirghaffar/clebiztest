@@ -2076,7 +2076,7 @@ $allDoc = array('contentAftale','contentRengoring','contentService','contentHove
           @endif
          @endforeach
          
-                        <input type="submit" id="submit" value="Gem tilbudsdokument" name="submit" class="col-md-12 btn btn-primary btn-lg" />
+                        <input type="submit" id="submit" value="Gem tilbudsdokumendddddddddt" name="submit" class="col-md-12 btn btn-primary btn-lg" />
         
         </form>
             </div>

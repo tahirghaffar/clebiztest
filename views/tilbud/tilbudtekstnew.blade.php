@@ -1116,21 +1116,49 @@ $replace[] = "http://app.clebiz.dk/virksomhedLogo/";
 
 $search[] = "http:\/\/app.test.clebiz.dk\/virksomhedLogo\/";
 $replace[] = "http:\/\/app.clebiz.dk\/virksomhedLogo\/";
-
+ 
+$skabelon_inhold = DB::table('skabeloner')
+                ->where('skabeloner.id','=',@$tilbud->skabelon)
+                ->first(); 
 $breakdown = str_replace(@$search,@$replace,@$skabelon->indhold);
+$breakdown_remove_dropdown = str_replace(@$search,@$replace,@$skabelon_inhold->indhold);
+
+
 if(isset($breakdown))
 {
-    $breakdown=json_decode($breakdown);
+    $breakdown=json_decode($breakdown);  
 }
 else {
     
 }
 
+if(isset($breakdown_remove_dropdown))
+{
+    $breakdown_remove_dropdown=json_decode($breakdown_remove_dropdown);   
+}
+else {
+    
+}
+ 
 if($breakdown == null)
 {
     if(isset($skabelon->indhold))
     {
         json_decode( $skabelon->indhold, true, 9 );
+    }
+    $json_errors = array(
+        JSON_ERROR_NONE => 'No error has occurred',
+        JSON_ERROR_DEPTH => 'The maximum stack depth has been exceeded',
+        JSON_ERROR_CTRL_CHAR => 'Control character error, possibly incorrectly encoded',
+        JSON_ERROR_SYNTAX => 'Syntax error',
+    );
+    echo 'Last error : ', $json_errors[json_last_error()], PHP_EOL, PHP_EOL;
+}
+if($breakdown_remove_dropdown == null)
+{
+    if(isset($skabelon_inhold->indhold))
+    {
+        json_decode( $skabelon_inhold->indhold, true, 9 );
     }
     $json_errors = array(
         JSON_ERROR_NONE => 'No error has occurred',
@@ -5216,127 +5244,132 @@ $allDoc = array('contentAftale','contentRengoring','contentService','contentHove
             @php $first = 0; @endphp
 
             @foreach($sider as $index => $s)
-                <div class="tab-pane {{ ($first == 0) ? 'active' : '' }}" id="{{ $s['id'] }}">
-                    @php $first++; @endphp
+    <div class="tab-pane {{ ($first == 0) ? 'active' : '' }}" id="{{ $s['id'] }}">
+        @php $first++; @endphp
+        @php $callid = $s['callid'] ?? null; @endphp
 
-                    @php $callid = $s['callid'] ?? null; @endphp
+        @if($s['type'] == 's')
+            <div id="Start_{{ $callid }}">
+                @if($callid)
 
-                    @if($s['type'] == 's')
-                        <div id="Start_{{ $callid }}">
-
-                            @if($callid && isset($breakdown->{$callid}))
-
-                                {{-- ================= INDEX PAGE ================= --}}
-                                @if($callid === 'contentIndex')
-                                    @php
-                                        $content = $breakdown->{$callid};
-
-                                        $dynamicRight  = '<table border="0" cellpadding="0" cellspacing="0" class="mceItemTable"';
-                                        $dynamicRight .= ' style="color:#000000; line-height:28px; margin-top:5px; padding-left:120px; width:100%"><tbody>';
-
-                                        $counter = 1;
-                                        foreach ($sider as $idx => $item) {
-                                            if ($idx <= 1) continue; // skip Forside + Index
-
-                                            // Skip specific nservice for s pages
-                                            if (($item['type'] ?? null) === 's') {
-                                                if (
-                                                    $skabelon->relation != 3 &&
-                                                    $skabelon->relation == 10 &&
-                                                    strtolower($item['id']) === 'nservice' &&
-                                                    (
-                                                        !is_array($lokalerTotal) ||
-                                                        count($lokalerTotal) <= 1 ||
-                                                        empty(trim($item['navn']))
-                                                    )
-                                                ) {
-                                                    continue;
-                                                }
-                                            }
-
-                                            $label = $item['name'] ?? $item['navn'] ?? ($item['callid'] ?? $item['id']);
-
-                                            $dynamicRight .= '<tr>
-                                                <td style="vertical-align:top; width:12%">
-                                                    <span style="color:#000000; font-size:14px">
-                                                        <span style="font-family:Gothambook">'.$counter.'</span>
-                                                    </span>
-                                                </td>
-                                                <td style="vertical-align:top">
-                                                    <span style="color:#000000; font-size:14px">
-                                                        <span style="font-family:Gothambook">'.e($label).'</span>
-                                                    </span>
-                                                </td>
-                                            </tr>';
-
-                                            $counter++;
-                                        }
-
-                                        $dynamicRight .= '</tbody></table>';
-
-                                        $pattern = '/<table\b[^>]*style="[^"]*(?:line-height:\s*28px)[^"]*(?:padding-left:\s*120px)[^"]*"[^>]*>.*?<\/table>/is';
-                                        $replaced = preg_replace($pattern, $dynamicRight, $content, 1);
-
-                                        echo $replaced ?: $content;
-                                    @endphp
-
-                                {{-- ================= TAB CONTENT ================= --}}
-                                @else
-                                    @php
-                                        $content = $breakdown->{$callid} ?? '';
-                                        $counter = $pageCounters[$callid] ?? null;
-
-                                        if ($counter !== null) {
-                                            $title = strtolower($s['title'] ?? ($s['name'] ?? ($s['navn'] ?? '')));
-                                            if ($title === 'serviceplan' || $title === 'service') {
-                                                $serviceplanCounter = $counter;
-                                            }
-
-                                            // Case A: number wrapped in its own <span>
-                                            $content = preg_replace_callback(
-                                                '/(<span[^>]*color:#bfc0c2[^>]*>\s*)(\d+)(\s*<\/span>)/i',
-                                                function ($m) use ($counter) {
-                                                    return $m[1] . $counter . $m[3];
-                                                },
-                                                $content
-                                            );
-
-                                            // Case B: number directly inside grey span before green bar
-                                            $content = preg_replace_callback(
-                                                '/(<span[^>]*color:#bfc0c2[^>]*>)(\d+)(?=<span[^>]*color:#9cc007[^>]*>\s*\|)/i',
-                                                function ($m) use ($counter) {
-                                                    return $m[1] . $counter;
-                                                },
-                                                $content
-                                            );
-                                        }
-                                    @endphp
-
-                                    {!! $content !!}
-                                @endif
-                            @endif
-                        </div>
-                    @else
-                        {{-- Non-"s" types (Documents) --}}
+                    {{-- ================= INDEX PAGE ================= --}}
+                    @if($callid === 'contentIndex')
                         @php
-                            // Assign counter for documents
-                            $docCounter = $pageCounters[$s['callid'] ?? $s['id']] ?? null;
-                        @endphp
-                        <iframe
-                            src="https://docs.google.com/gview?url={{ secure_url('dokumenters/'.md5($fetchCompany->id).'/'.$s['ref'].'&embedded=true') }}"
-                            style="width:100%; height:700px;"
-                            frameborder="0">
-                        </iframe>
+                            $content = $breakdown->{$callid} ?? '';
 
-                        {{-- Optional: display counter somewhere if needed --}}
-                        @if($docCounter)
-                            <div style="margin-top:10px; font-size:14px; color:#333;">
-                                Page Number: {{ $docCounter }}
-                            </div>
-                        @endif
+                            $dynamicRight  = '<table border="0" cellpadding="0" cellspacing="0" class="mceItemTable"';
+                            $dynamicRight .= ' style="color:#000000; line-height:28px; margin-top:5px; padding-left:120px; width:100%"><tbody>';
+
+                            $counter = 1;
+                            foreach ($sider as $idx => $item) {
+                                if ($idx <= 1) continue; // skip Forside + Index
+
+                                if (($item['type'] ?? null) === 's') {
+                                    if (
+                                        $skabelon->relation != 3 &&
+                                        $skabelon->relation == 10 &&
+                                        strtolower($item['id']) === 'nservice' &&
+                                        (
+                                            !is_array($lokalerTotal) ||
+                                            count($lokalerTotal) <= 1 ||
+                                            empty(trim($item['navn']))
+                                        )
+                                    ) {
+                                        continue;
+                                    }
+                                }
+
+                                $label = $item['name'] ?? $item['navn'] ?? ($item['callid'] ?? $item['id']);
+
+                                $dynamicRight .= '<tr>
+                                    <td style="vertical-align:top; width:12%">
+                                        <span style="color:#000000; font-size:14px">
+                                            <span style="font-family:Gothambook">'.$counter.'</span>
+                                        </span>
+                                    </td>
+                                    <td style="vertical-align:top">
+                                        <span style="color:#000000; font-size:14px">
+                                            <span style="font-family:Gothambook">'.e($label).'</span>
+                                        </span>
+                                    </td>
+                                </tr>';
+
+                                $counter++;
+                            }
+
+                            $dynamicRight .= '</tbody></table>';
+
+                            $pattern = '/<table\b[^>]*style="[^"]*(?:line-height:\s*28px)[^"]*(?:padding-left:\s*120px)[^"]*"[^>]*>.*?<\/table>/is';
+                            $replaced = preg_replace($pattern, $dynamicRight, $content, 1);
+
+                            echo $replaced ?: $content;
+                        @endphp
+
+                    {{-- ================= OTHER TAB CONTENT ================= --}}
+                    @else
+                        @php
+                            // 1️⃣ Try breakdown first
+                            $content = data_get($breakdown, $callid);
+
+                            // 2️⃣ Fallback to breakdown_remove_dropdown if empty
+                            if (empty(trim($content ?? ''))) {
+                                $content = data_get($breakdown_remove_dropdown, $callid) ?? '';
+                            }
+
+                            $counter = $pageCounters[$callid] ?? null;
+
+                            if ($counter !== null && !empty(trim($content))) {
+
+                                $title = strtolower($s['title'] ?? ($s['name'] ?? ($s['navn'] ?? '')));
+                                if ($title === 'serviceplan' || $title === 'service') {
+                                    $serviceplanCounter = $counter;
+                                }
+
+                                // Case A: number wrapped in its own <span>
+                                $content = preg_replace_callback(
+                                    '/(<span[^>]*color:#bfc0c2[^>]*>\s*)(\d+)(\s*<\/span>)/i',
+                                    function ($m) use ($counter) {
+                                        return $m[1] . $counter . $m[3];
+                                    },
+                                    $content
+                                );
+
+                                // Case B: number directly inside grey span before green bar
+                                $content = preg_replace_callback(
+                                    '/(<span[^>]*color:#bfc0c2[^>]*>)(\d+)(?=<span[^>]*color:#9cc007[^>]*>\s*\|)/i',
+                                    function ($m) use ($counter) {
+                                        return $m[1] . $counter;
+                                    },
+                                    $content
+                                );
+                            }
+                        @endphp
+
+                        {!! $content !!}
                     @endif
+                @endif
+            </div>
+
+        @else
+            {{-- Non-"s" types (Documents) --}}
+            @php
+                $docCounter = $pageCounters[$s['callid'] ?? $s['id']] ?? null;
+            @endphp
+            <iframe
+                src="https://docs.google.com/gview?url={{ secure_url('dokumenters/'.md5($fetchCompany->id).'/'.$s['ref'].'&embedded=true') }}"
+                style="width:100%; height:700px;"
+                frameborder="0">
+            </iframe>
+
+            @if($docCounter)
+                <div style="margin-top:10px; font-size:14px; color:#333;">
+                    Page Number: {{ $docCounter }}
                 </div>
-            @endforeach
+            @endif
+        @endif
+    </div>
+@endforeach
+
         </div>
 
         {{-- 🔹 After loop: inject Serviceplan counter into roomList --}}

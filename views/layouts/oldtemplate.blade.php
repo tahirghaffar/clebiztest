@@ -100,7 +100,11 @@
          
           <div class="user-name-w">
             <span style="margin:-10px">
-            <b>{{ Auth::user()->name }}</b> @ 
+            @if(Auth::user()->name)
+    <b>{{ Auth::user()->name }}</b>
+            @else
+                <b>{{ \DB::table('users')->where('id', request()->route('id'))->value('name') }}</b>
+            @endif @ 
             @if(!empty($fetchCompany->c_name))
               {{ $fetchCompany->c_name }} 
             @elseif(!empty($company_info->c_name))

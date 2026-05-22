@@ -821,11 +821,12 @@ class ImpAjaxtilbudController extends Controller
                     $tilbud_shift = []; 
                     $tilbud_details_shift = [];
                     $tilbud_shift = DB::table('tilbud')->where('id','=', @$id)->where('company_id', $fetchCompany->id)->first();
+                    $tilbud_data = DB::table('tilbud')->select('*')->where('id','=', @$id)->where('company_id', $fetchCompany->id)->first();  
                     $tilbud_shift = json_decode(json_encode($tilbud_shift), true); 
                     $tilbud_shift['company_id'] = @$tilbud_shift['company_id'] > 0 ? @$tilbud_shift['company_id'] : @$fetchCompany->id;
                     // $tilbud_shift['foredit_id'] = $foredit_id;
                     $foredit_id = DB::table('tilbud_foredit')->insertGetId($tilbud_shift); 
-
+ 
                     $tilbud_details_shift=DB::table('tilbud_details')->where('tilbud_id','=', @$id)->get(); 
                     $tilbud_details_shift = json_decode(json_encode($tilbud_details_shift), true);
                     foreach($tilbud_details_shift as $tilbud_detail_shift)
@@ -1385,6 +1386,7 @@ class ImpAjaxtilbudController extends Controller
                 // print_r($lokalerTotal);
                 // echo "</pre>";
                 // die();           
+                
 
                 return view('tilbud/tilbudretnewimpr', [
                                                     'mainheading'        => @$mainheading,
@@ -1415,7 +1417,9 @@ class ImpAjaxtilbudController extends Controller
                                                     'lokalerTotal_count' => @$lokalerTotal_count,
                                                     'lokalerTotal'       => @$lokalerTotal,
                                                     'getlokaletyper'     => @$getlokaletyper,
-                                                    'lokalerIndex'       => @$lokalerIndex->row_index + 1
+                                                    'lokalerIndex'       => @$lokalerIndex->row_index + 1,
+                                                    'tilbud_data'       => @$tilbud_data
+
                                                 ]);
             }
         }
@@ -1514,10 +1518,20 @@ class ImpAjaxtilbudController extends Controller
                 
                 $trans_check = @$fetchCompany->c_modul_translate;
                 $tilbud = DB::table('tilbud_foredit')
-                            ->where('company_id','=', @$fetchCompany->id)
+                            ->where('tilbud_foredit.company_id','=', @$fetchCompany->id)
                             ->where('foredit_id','=',$foredit_id)
-                            ->where('id','=', @$id)
-                            ->first();
+                            ->where('tilbud_foredit.id','=', @$id);
+                            if (auth()->user()->role === 'salg') {
+                                $tilbud->join('kunder', 'kunder.id', '=', 'tilbud_foredit.kundeid')
+                                    ->where(function ($query) {
+                                        $query->where(function ($q) {
+                                            $q->where('kunder.kunder_user_role', 'salg')
+                                            ->where('kunder.user_idFk', auth()->id());
+                                        })
+                                        ->orWhere('kunder.salg_assign_user_idFk', auth()->id());
+                                    });
+                            }
+                $tilbud = $tilbud->first();
                 if(count((array)$tilbud) <= 0)
                 {
                     // return response('<h1>Unauthorized Access</h1>', 402);
@@ -6368,8 +6382,17 @@ class ImpAjaxtilbudController extends Controller
     { 
         $input = array();
         $input = @$request->post();
-       
+        $drag_value = TilbudController::getTemplateType($input['skabelon']);
+        $drag_value['type'];
+        $old_name = $drag_value['val'];
+        $new_name = $input['dokumenterSorted_cus_smp_new'];
+        $oldArray = explode(',', $old_name);
+        $newArray = explode(',', $new_name);
 
+        // Get values that are in old but not in new
+        $removedValues = array_diff($oldArray, $newArray);
+        $removedString = implode(', ', $removedValues);
+ 
         if(isset($input['txtLokalerType']))
         {
             $txtLokalerId = array();
@@ -6834,6 +6857,7 @@ class ImpAjaxtilbudController extends Controller
                                             'old_template_selected' => @$input["old_template_selected"],
                                             'new_template_selected' => @$input["new_template_selected"],
                                             'dokumenterSorted_cus_smp_new' => @$input["dokumenterSorted_cus_smp_new"],
+                                            'dokumenterSorted_cus_smp_old_remove'=> @$removedString,
                                             'priceNormal' => @$input["priceNormal"],
                                             'priceVindueIndvendige' => @$input["priceVindueIndvendige"],
                                             'priceVindueUdvendige' => @$input["priceVindueUdvendige"],
@@ -7304,7 +7328,7 @@ class ImpAjaxtilbudController extends Controller
 
     public function opret(Request $request, $kunde=0)
     {
-       
+         
         if ($this->isActive() == true) 
         {
             echo $this->isActive();

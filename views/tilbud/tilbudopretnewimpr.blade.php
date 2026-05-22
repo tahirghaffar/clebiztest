@@ -151,7 +151,7 @@ function do_ajax() {
                             </div>
                         </div>
                         <div class="form-group">
-                            <label>Kunde</label>
+                            <label>Kundedd</label>
                             <div id="kundeOld">
                                 <select name="kunde" id="kunde_select"  class="form-control kunde_select">
                                     @if(isset($input['kunde']) && $input['kunde'] != 0)
@@ -261,7 +261,7 @@ function do_ajax() {
                                 <span class="input-group-addon"><i class="icon-calendar"></i></span>
                             </div>
                         </div>
-                         
+                        
                     </div>
                 </div>
             </div>
@@ -804,6 +804,7 @@ function do_ajax() {
                             </div>
                         </div>
                     </div>
+
                     <!--<div class="widget widget-blue">
                         <div class="widget-title">
                             <h3><i class="icon-plus-sign"></i> Ekstra pr. år</h3>

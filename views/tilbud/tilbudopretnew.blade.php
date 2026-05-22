@@ -1097,7 +1097,7 @@ function do_ajax() {
                     </div>
         
                     <div>
-                    <h4>Dokumenter du kandd tilføje tilbudsgenerering</h4>
+                    <h4>Dokumenter du kan tilføje tilbudsgenerering</h4>
                     <ul id="sortable2" class="droptrue" style="min-height: 50px">
                         @foreach($dokumenter as $d)
                         <li class="ui-state-highlight finger btn-info btn-sm" data-type="dokument" data-id="{{  $d->id }}" id="doc_{{  $d->id }}">

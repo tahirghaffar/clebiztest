@@ -4,6 +4,7 @@
 <div class="sidebar-wrapper">
     @include('layouts.oldtemplate.sidebar')
 </div>
+
 <div class="sub-sidebar-wrapper">
     <ul>
         <li><a href="{{ secure_url('/indstillinger') }}"> Se indstillinger</a></li>
@@ -63,7 +64,9 @@
                                     <option value="admin" {{ $selectedRole == 'admin' ? 'selected' : '' }}>administrator</option>
                                 @endif
 
-                                <option value="employee" {{ $selectedRole == 'employee' ? 'selected' : '' }}>medarbejder</option>
+                                <option value="employee" {{ $selectedRole == 'employee' ? 'selected' : '' }}>medarbejdeddr</option>
+
+                                <option value="salg" {{ $selectedRole == 'salg' ? 'selected' : '' }}>salg</option>
                             </select>
                         </div>
                     </div>
@@ -73,7 +76,8 @@
                     <div class="form-group row">
                         <label class="col-md-4 control-label">Til Medarbejder</label>
                         <div class="col-md-8">
-                            <input type="submit" name="action" value="Send nyt kodeord til medarbejder" class="btn btn-warning btn-lg btn-block" onclick="return confirm('Er du sikker på, at du vil sende et nyt kodeord til medarbejderen?');" />
+                            <input type="hidden" name="oldemailfetch" value="{{$userMetaData->email}}">
+                            <input type="submit" name="action" value="Send nyt kodeord til medarbejder  {{$userMetaData->email}}"  class="btn btn-warning btn-lg btn-block" onclick="return confirm('Er du sikker på, at du vil sende et nyt kodeord til medarbejderen?');" />
                         </div>
                          
                         

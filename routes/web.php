@@ -254,6 +254,7 @@ Route::get('/infoemail', 'ProfilController@getIfAlreadyEmail')->name('clebiz.out
 Route::post('/status', 'HomeController@changeTilbudStatus')->name('clebiz.changeTilbudStatus');
 Route::post('/indstillinger/sabakari', 'KunderController@postSabakari')->name('clebiz.postSabakari');
 
+Route::post('/assign/customer', 'KunderController@assignCustomer')->name('clebiz.assignCustomer');
 Route::get('/infoemail', 'ProfilController@getIfAlreadyEmail')->name('clebiz.outside.getifalreadyemail');
 Route::get('/abonnement', 'AbonnementController@index')->name('clebiz.getSubscriptionInfo');
 Route::get('/kunder/subscribe/{id?}', 'AbonnementController@getUserSubscribe')->name('clebiz.getUserSubscribe');

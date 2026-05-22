@@ -113,7 +113,9 @@ class IndstillingerController extends Controller
             $randomDate = new DateTime();
             $fetchCompany =DB::table('companies')->join('users_companies','users_companies.company_id','=','companies.id')->where('users_companies.user_id','=',Auth::user()->id)->first(array('companies.*'));
             $tilbud = json_decode($fetchCompany->setting_offers);
-
+            if (auth()->user()->role === 'salg' || auth()->user()->role === 'employee') {
+                abort(403, 'Unauthorized access.');
+            }
             $has_admin = $this->has_access('is_admin');
             $menu = 'home';
             return view('/indstillinger/indstillingerstamdata', [
@@ -190,7 +192,9 @@ class IndstillingerController extends Controller
             $randomDate = new DateTime();
             $fetchCompany =DB::table('companies')->join('users_companies','users_companies.company_id','=','companies.id')->where('users_companies.user_id','=',Auth::user()->id)->first(array('companies.*'));
             $tilbud = json_decode($fetchCompany->setting_offers);
-
+            if (auth()->user()->role === 'salg' || auth()->user()->role === 'employee') {
+                abort(403, 'Unauthorized access.');
+            }
             if($fetchCompany->member_ship == 'pro')
             {
                 $lokaletypes = array();
@@ -247,7 +251,9 @@ class IndstillingerController extends Controller
             $mainheading = 'Indstillinger';
             $fetchCompany = array();
             $fetchCompany =DB::table('companies')->join('users_companies','users_companies.company_id','=','companies.id')->where('users_companies.user_id','=',Auth::user()->id)->first(array('companies.*'));
-        
+            if (auth()->user()->role === 'salg' || auth()->user()->role === 'employee') {
+                abort(403, 'Unauthorized access.');
+            }
             $has_admin = $this->has_access('is_admin');
             $menu = 'home';
             return view('/indstillinger/indstillingermedarbejder', [
@@ -1197,7 +1203,7 @@ class IndstillingerController extends Controller
 
 
     public function savestamdata(Request $request)
-    {
+    { 
         $input = array();
         $input = $request->post();
 
@@ -1211,6 +1217,7 @@ class IndstillingerController extends Controller
                                     ->where('c_email', '=', $input['email'])
                                     ->where('id', '!=', $fetchCompany->id)
                                     ->first();
+        
         
         if($company_email_exist)
         {
@@ -1272,7 +1279,7 @@ class IndstillingerController extends Controller
     { 
         $input = array();
         $input = $request->post();
-
+ 
         $fetchCompany = array();
         $fetchCompany =DB::table('companies')
                             ->join('users_companies','users_companies.company_id','=','companies.id')
@@ -1299,7 +1306,7 @@ class IndstillingerController extends Controller
                 $permission_value = '';
             }else{
                 $permission_value = '{"is_ansat":1}';
-            }
+            } 
             $registerId = User::create([
                                         'name' => $input['fornavn'].' '.$input['efternavn'],
                                         'username' => $input['fornavn'].' '.$input['efternavn'],
@@ -1318,7 +1325,7 @@ class IndstillingerController extends Controller
                                         'remember_token' => '',
                                         'default' => 0
                                     ])->id;
-
+ 
             DB::table('users_metadata')->insert(array('user_id' => $registerId,'first_name'=>$input['fornavn'],'last_name'=>$input['efternavn']));
             if($registerId > 0)
             {
@@ -1618,7 +1625,9 @@ class IndstillingerController extends Controller
             $mainheading = 'Edit Indstillinger';
             $fetchCompany = array();
             $fetchCompany =DB::table('companies')->join('users_companies','users_companies.company_id','=','companies.id')->where('users_companies.user_id','=',$id)->first(array('companies.*'));
-           
+            if (auth()->user()->role === 'salg' || auth()->user()->role === 'employee') {
+                 abort(403, 'Unauthorized access.');
+            }
             $has_admin = $this->has_access('is_admin');
             $menu = 'home';
             return view('/indstillinger/indstillingermedarbejderedit', [
@@ -1633,9 +1642,13 @@ class IndstillingerController extends Controller
     //Luqmanarshad469@gmail.com
     public function updatemedarbejder(Request $request, $id)
     {  
+        $request->validate([
+            'email' => 'required|email|unique:users,email,' . $id,
+        ], [
+            'email.unique' => 'This email already exists.',
+        ]);
         $input = $request->all();
- 
-        if ($request->input('action') === 'Send nyt kodeord til medarbejder') {  
+         if ($request->input('action') === 'Send nyt kodeord til medarbejder  '.$input['oldemailfetch']) {  
             // Resend new password
             // $newPassword = Str::random(10);
             $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -1664,7 +1677,7 @@ class IndstillingerController extends Controller
 
                 $frmfname = $input['fornavn'];
                 $frmlname = $input['efternavn'];
-                $frmEmail = $input['email'];
+                $frmEmail = $input['oldemailfetch'];
 
                 $userSubject = 'Oprettelse af ny medarbejder på clebiz.dk';
                 $adminSubject = 'Oprettelse af ny medarbejder på clebiz.dk'; 

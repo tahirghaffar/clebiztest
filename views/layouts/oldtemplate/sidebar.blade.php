@@ -85,10 +85,24 @@
                     $company_info_id = $company_info->id;
                   }
                   $paamindelser = DB::table('paamindelser')
-                                      ->where('company_id','=',$company_info_id)
-                                      ->where('tidspunkt','>=',mktime(0,0,0, date("m", time()), date("d",time()), date("Y",time())))
-                                      ->where('tidspunkt','<=',mktime(23,59,59, date("m", time()), date("d",time()), date("Y",time())))
-                                      ->orderby('tidspunkt','ASC')->get();  
+    ->join('kunder', 'kunder.id', '=', 'paamindelser.kunde_id')
+    ->where('paamindelser.company_id', '=', $company_info_id)
+    ->where('paamindelser.tidspunkt', '>=', mktime(0, 0, 0, date("m"), date("d"), date("Y")))
+    ->where('paamindelser.tidspunkt', '<=', mktime(23, 59, 59, date("m"), date("d"), date("Y")))
+    ->orderBy('paamindelser.tidspunkt', 'ASC');
+
+// 👉 SALG USER CHECK
+if (auth()->user()->role === 'salg') {
+    $paamindelser->where(function ($q) {
+        $q->where([
+            'kunder.kunder_user_role' => 'salg',
+            'kunder.user_idFk' => auth()->user()->id
+        ])
+        ->orWhere('kunder.salg_assign_user_idFk', auth()->user()->id);
+    });
+}
+
+$paamindelser = $paamindelser->get();
 
                   @endphp  
                   @if(count($paamindelser) >= 1)                 

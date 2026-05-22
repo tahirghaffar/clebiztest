@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -96,7 +97,18 @@ class KunderController extends Controller
                 }
 
             }
-            $kunder = DB::table('kunder')->where('company_id','=',$fetchCompany->id)->where('deaktiveret','=',0)->get(); 
+             
+            $kunder = DB::table('kunder')->where('company_id','=',$fetchCompany->id)->where('deaktiveret','=',0);
+            if (auth()->user()->role === 'salg') {
+                $kunder->where(function ($query) {
+                    $query->where([
+                        'kunder_user_role' => 'salg',
+                        'user_idFk' => auth()->user()->id
+                    ])
+                    ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                });
+            }
+            $kunder = $kunder->get();    
             return view('/kunder/kunder', [
                                                 'mainheading' => $mainheading, 
                                                 'fetchCompany' => $fetchCompany,
@@ -108,14 +120,17 @@ class KunderController extends Controller
         }
     }
     public function getKundeRecords()
-    {
+    { 
         $fetchCompany = $this->fetchCompany();
         $data = $records= array();
         $kunder = DB::table('kunder')
                     ->where('company_id','=',$fetchCompany->id)
-                    ->where('deaktiveret','=',0)
-                    ->orderBy('navn','asc')
-                    ->get();
+                    ->where('deaktiveret','=',0);
+        if (auth()->user()->role === 'salg') {
+                $kunder->where('salg_assign_user_idFk', auth()->user()->id);
+        }
+        $kunder = $kunder->orderBy('navn','asc');
+        $kunder = $kunder->get();
         foreach($kunder as $i=>$k)
         {
             // $records[$i][] = "<a href='".secure_url('/kunder/vis/'.$k->id)."'>".$k->navn."</a>";
@@ -250,7 +265,17 @@ class KunderController extends Controller
                 }
 
                 $kunde = array();
-                $kunde = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$company_info->id)->first();
+                $kunde = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$company_info->id);
+            if (auth()->user()->role === 'salg') {
+                $kunde->where(function ($query) {
+                    $query->where([
+                        'kunder_user_role' => 'salg',
+                        'user_idFk' => auth()->user()->id
+                    ])
+                    ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                });
+            }
+                $kunde = $kunde->first();
                 if(count((array)$kunde) <= 0)
                 {
                     // return response('<h1>Unauthorized Access</h1>', 402);
@@ -309,10 +334,24 @@ class KunderController extends Controller
                 $fetchCompany = array();
                 //$fetchCompany =DB::table('companies')->join('users_companies','users_companies.company_id','=','companies.id')->where('users_companies.user_id','=',Auth::user()->id)->first(array('companies.*'));
                 $fetchCompany =$this->fetchCompany();
-                $glData = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id)->first();
+                // $glData = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id)->first();
+                $glData = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id);
+                if (auth()->user()->role === 'salg') {
+                    $glData->where(function ($query) {
+                        $query->where([
+                            'kunder_user_role' => 'salg',
+                            'user_idFk' => auth()->user()->id
+                        ])
+                        ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                    });
+                }
+                $glData = $glData->first();
                 if(count((array)$glData) <= 0)
                 {
                     // return response('<h1>Unauthorized Access</h1>', 402);
+                    abort(403, 'Unauthorized access.');
+                }
+                if (auth()->user()->role === 'employee') {
                     abort(403, 'Unauthorized access.');
                 }
                 $has_admin = $this->has_access('is_admin');
@@ -356,13 +395,26 @@ class KunderController extends Controller
                 $has_admin = $this->has_access('is_admin');
                 $menu = 'kunder';
 
-                $kunde = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id)->first();
+                // $kunde = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id)->first();
+                $kunde = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id);
+                if (auth()->user()->role === 'salg') {
+                    $kunde->where(function ($query) {
+                        $query->where([
+                            'kunder_user_role' => 'salg',
+                            'user_idFk' => auth()->user()->id
+                        ])
+                        ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                    });
+                }
+                $kunde = $kunde->first();
                 if(count((array)$kunde) <= 0)
                 {
                     // return response('<h1>Unauthorized Access</h1>', 402);
                     abort(403, 'Unauthorized access.');
                 }
-                
+                if (auth()->user()->role === 'employee') {
+                    abort(403, 'Unauthorized access.');
+                }
                 return view('/kunder/kontaktopret', [
                                                     'mainheading' => $mainheading, 
                                                     'id' => $id, 
@@ -630,10 +682,23 @@ class KunderController extends Controller
                 $fetchCompany = array();
                 //$fetchCompany =DB::table('companies')->join('users_companies','users_companies.company_id','=','companies.id')->where('users_companies.user_id','=',Auth::user()->id)->first(array('companies.id','companies.c_name','companies.member_ship'));
                 $fetchCompany =$this->fetchCompany();
-                $kunde = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id)->first();
+                $kunde = DB::table('kunder')->where('id','=',$id)->where('company_id','=',$fetchCompany->id);
+                if (auth()->user()->role === 'salg') {
+                    $kunde->where(function ($query) {
+                        $query->where([
+                            'kunder_user_role' => 'salg',
+                            'user_idFk' => auth()->user()->id
+                        ])
+                        ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                    });
+                }
+                $kunde = $kunde->first();
                 if(count((array)$kunde) <= 0)
                 {
                     // return response('<h1>Unauthorized Access</h1>', 402);
+                    abort(403, 'Unauthorized access.');
+                }
+                if (auth()->user()->role === 'employee') {
                     abort(403, 'Unauthorized access.');
                 }
                 $note = DB::table('kunder_noter')->where('id','=',$uid)->where('kunde_id','=',$id)->first();
@@ -1146,7 +1211,7 @@ class KunderController extends Controller
         return false;
     }
     public function save(Request $request)
-    {
+    { 
         $filter = array();
         $verify = array(
                             'usubs_kunde_create' => 0,
@@ -1158,7 +1223,7 @@ class KunderController extends Controller
         $fetchCompany = $this->fetchCompany();
         $input = $request->all();
 
-        
+       
         if($this->has_access('is_admin'))
         {
             $id = $this->saveKunder($fetchCompany->id, $input);
@@ -1616,6 +1681,7 @@ class KunderController extends Controller
     
     private function saveKunder($company_id, $params)
 	{
+        
         $fetchCompany = $this->fetchCompany();
 		$id = DB::table('kunder')->insertgetid(array(
 								'company_id' => $company_id,
@@ -1627,6 +1693,9 @@ class KunderController extends Controller
 								'telefon' => isset($params["telefon"])?$params["telefon"]:'',
 								'email' => isset($params["email"])?$params["email"]:'',
 								'mobiltelefon' => isset($params["mobil"])?$params["mobil"]:'',
+                                'kunder_user_role' => Auth::user()->role,
+                                'user_idFk' => Auth::user()->id,
+                                'salg_assign_user_idFk' => Auth::user()->id,
 								'opretet_tid' => time(),
                                 'seneste_aktivitet' => time(),
                                 'deaktiveret' => 0,
@@ -1741,29 +1810,54 @@ class KunderController extends Controller
             $result        =   DB::table('kunder')
                                     ->where('kunder.navn','LIKE','%'.$term.'%')
                                     ->where('kunder.deaktiveret','=',0)
-                                    ->where('kunder.company_id','=',$company_id)
-                                    ->orderby('navn','ASC')
+                                    ->where('kunder.company_id','=',$company_id); 
+                                     
+                                    if (auth()->user()->role === 'salg') {
+                                            $result->where('salg_assign_user_idFk', auth()->user()->id);
+                                    }
+                                    $result=$result->orderby('navn','ASC')
                                     ->get(array('kunder.id', 'kunder.navn'));
             $result_count  =   DB::table('kunder')
                                     ->where('kunder.navn','LIKE','%'.$term.'%')
                                     ->where('kunder.deaktiveret','=',0)
-                                    ->where('kunder.company_id','=',$company_id)
-                                    ->orderby('navn','ASC')
+                                    ->where('kunder.company_id','=',$company_id);
+                                    if (auth()->user()->role === 'salg') {
+                                        $result_count->where(function ($query) {
+                                            $query->where([
+                                                'kunder_user_role' => 'salg',
+                                                'user_idFk' => auth()->user()->id
+                                            ])
+                                            ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                                        });
+                                    }
+                                    $result_count=$result_count->orderby('navn','ASC')
                                     ->count();
         }
         else 
         {
             $result         =   DB::table('kunder')
                                     ->where('kunder.deaktiveret','=',0)
-                                    ->where('kunder.company_id','=',$company_id)
-                                    ->orderby('navn','ASC')
+                                    ->where('kunder.company_id','=',$company_id);
+                                    if (auth()->user()->role === 'salg') {
+                                            $result->where('salg_assign_user_idFk', auth()->user()->id);
+                                    }
+                                    $result=$result->orderby('navn','ASC')
                                     ->get(array('kunder.id', 'kunder.navn'));
 
             $result_count   =   DB::table('kunder')
                                     ->where('kunder.deaktiveret','=',0)
                                     ->where('kunder.deaktiveret','=',0)
-                                    ->where('kunder.company_id','=',$company_id)
-                                    ->orderby('navn','ASC')
+                                    ->where('kunder.company_id','=',$company_id);
+                                    if (auth()->user()->role === 'salg') {
+                                        $result_count->where(function ($query) {
+                                            $query->where([
+                                                'kunder_user_role' => 'salg',
+                                                'user_idFk' => auth()->user()->id
+                                            ])
+                                            ->orWhere('salg_assign_user_idFk', auth()->user()->id);
+                                        });
+                                    }
+                                    $result_count=$result_count->orderby('navn','ASC')
                                     ->count();
             
         }
@@ -1812,6 +1906,39 @@ class KunderController extends Controller
             ->where('id','=',$cus_id)
             ->update(array('default'=>1));
         echo '<div class="alert alert-success alert-dismissable"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>Kontaktperson ændret!</div>';
+        die();
+    }
+    public function assignCustomer(Request $request)
+    {
+        $input = array();
+        $input = $request->post();
+        $user_id = $input['id'];
+        $kunde_id = $input['cid']; 
+        $kontakt = DB::table('kunder')
+                                ->where('id','=',$kunde_id)
+                                ->get();
+ 
+        if(count($kontakt)>0)
+        {
+            foreach ($kontakt as $key => $value) 
+            {
+                $cuid = $value->id;   
+                $salg_assign = $value->salg_assign_user_idFk;   
+                DB::table('kunder')
+                    ->where('id','=',$cuid)
+                    ->update(array('salg_assign_user_idFk'=>$user_id)); 
+                DB::table('users') 
+                ->where('id','=',$salg_assign)
+                ->update(array('default2'=>0));
+            }
+        }
+        DB::table('kunder')
+            ->where('id','=',$kunde_id)
+            ->update(array('salg_assign_user_idFk'=>$user_id));
+            DB::table('users')
+                ->where('id','=',$user_id)
+                ->update(array('default2'=>1));
+        echo '<div class="alert alert-success alert-dismissable"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>Kunder ændret!</div>';
         die();
     }
     

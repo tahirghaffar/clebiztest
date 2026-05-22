@@ -32,24 +32,41 @@
             <div class="widget-content">
                 <ul class="alerts-list">
                 @if(!empty($fetchCompany->member_ship) && ($fetchCompany->member_ship == "pro" || $fetchCompany->member_ship == "basis"))
-                    @if(count($paamindelser) == 0)
+                    @if(count($paamindelser) == 0 )
                         <li>
 				            <div class="alert alert-success alert-dismissable">
 				              <i class="icon-check-sign"></i> Du har ingen påmindelser.
 				            </div>
 				        <li>
                     @else
-                        @foreach($paamindelser as $p)
-                        <li>
-                            <div class="alert alert-warning alert-dismissable"> 
-                                <strong>{{ $p->titel }} (<a href="{{ secure_url('/kunder/vis/'.$p->kunde_id) }}">{{ $kunde[$p->id]->navn }}</a>)</strong><br>
-                                <u>{{ $p->status }}</u> - {{ date("d-m-Y",$p->tidspunkt) }} kl. {{ date("H:i:s",$p->tidspunkt) }}<br>
+                       @foreach($paamindelser as $p)
 
-                                {!! nl2br($p->note) !!}
-                                <br><center><b><a href="{{ secure_url('/kunder/paamindelseret/'.$p->kunde_id.'/'.$p->id) }}">Ret</a></b></center>
-                            </div>
-                        </li>
-                        @endforeach
+                        @if(isset($kunde[$p->id]))
+                            <li>
+                                <div class="alert alert-warning alert-dismissable"> 
+                                    <strong>
+                                        {{ $p->titel }} (
+                                        <a href="{{ secure_url('/kunder/vis/'.$p->kunde_id) }}">
+                                            {{ $kunde[$p->id]->navn }}
+                                        </a>
+                                        )
+                                    </strong><br>
+
+                                    <u>{{ $p->status }}</u> - {{ date("d-m-Y",$p->tidspunkt) }} kl. {{ date("H:i:s",$p->tidspunkt) }}<br>
+
+                                    {!! nl2br($p->note) !!}
+
+                                    <br>
+                                    <center>
+                                        <b>
+                                            <a href="{{ secure_url('/kunder/paamindelseret/'.$p->kunde_id.'/'.$p->id) }}">Ret</a>
+                                        </b>
+                                    </center>
+                                </div>
+                            </li>
+                        @endif
+
+                    @endforeach
                     @endif
                 @else
                     Du benytter en gratis profil.<br><br>

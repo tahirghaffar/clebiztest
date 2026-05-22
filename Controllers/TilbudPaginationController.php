@@ -45,7 +45,7 @@ class TilbudPaginationController extends Controller
      */
 
     public function index()
-    {
+    { 
         if ($this->isActive() == true) 
 		{
         	echo $this->isActive();
@@ -107,8 +107,17 @@ class TilbudPaginationController extends Controller
 
             $tilbud = DB::table('tilbud')
                                         ->leftJoin('kunder','kunder.id', 'tilbud.kundeid')
-                                        ->where('tilbud.company_id','=',$fetchCompany->id)
-                                        ->orderby('tilbud.id','DESC')
+                                        ->where('tilbud.company_id','=',$fetchCompany->id);
+                                        if (auth()->user()->role === 'salg') {
+                                            $tilbud->where(function ($query) {
+                                                $query->where(function ($q) {
+                                                    $q->where('kunder.kunder_user_role', 'salg')
+                                                    ->where('kunder.user_idFk', auth()->id());
+                                                })
+                                                ->orWhere('kunder.salg_assign_user_idFk', auth()->id());
+                                            });
+                                        }
+                                        $tilbud =$tilbud->orderby('tilbud.id','DESC')
                                         ->get(array('tilbud.id',
                                                     'tilbud.titel',
                                                     'tilbud.tilbudOprettet',
@@ -10968,8 +10977,19 @@ foreach($tilbudsData->lokalebetegnelse as $k=>$lokalebetegnelse)
         
         $totalRecords = DB::table('tilbud')->count();
         $totalRecordswithFilter = DB::table('tilbud')
-                                    ->leftJoin('kunder','kunder.id', 'tilbud.kundeid')
+                                    
                                     ->where('tilbud.company_id','=',$fetchCompany->id);
+                                    if (auth()->user()->role === 'salg') {
+                                        $totalRecordswithFilter->join('kunder', 'kunder.id', '=', 'tilbud.kundeid')
+                                            ->where(function ($query) {
+                                                $query->where(function ($q) {
+                                                    $q->where('kunder.kunder_user_role', 'salg')
+                                                    ->where('kunder.user_idFk', auth()->id());
+                                                })
+                                                ->orWhere('kunder.salg_assign_user_idFk', auth()->id());
+                                            });
+                                    }
+                                    
         // Solution Search Comment on 08-03-2024
         /*if(isset($searchValue) && !empty($searchValue))
         {
@@ -11097,6 +11117,15 @@ foreach($tilbudsData->lokalebetegnelse as $k=>$lokalebetegnelse)
         elseif($columnOrderNumber == 0)
             $tilbud=$tilbud->orderby('tilbud.titel',$columnSortOrder);
 
+        if (auth()->user()->role === 'salg') {
+                                            $tilbud->where(function ($query) {
+                                                $query->where(function ($q) {
+                                                    $q->where('kunder.kunder_user_role', 'salg')
+                                                    ->where('kunder.user_idFk', auth()->id());
+                                                })
+                                                ->orWhere('kunder.salg_assign_user_idFk', auth()->id());
+                                            });
+                                        }
 
         $tilbud = $tilbud->skip($start)
                         ->take($rowperpage)

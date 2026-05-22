@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Input;
 use Illuminate\Support\Facades\Log;
-
+use App\Http\Controllers\TilbudController;
 use Config;
 use Redirect;
 use Session;
@@ -5939,9 +5939,19 @@ class AjaxtilbudController extends Controller
                                 ->first(array('companies.id','companies.c_name','companies.c_cvr','companies.c_email','companies.c_phone','companies.member_ship','companies.c_city','companies.c_zip','companies.c_adress','companies.setting_payment','companies.c_modul_basisydelse'));
             
             $tilbud = DB::table('tilbud')
-                        ->where('company_id','=',$fetchCompany->id)
-                        ->where('id','=',$id)
-                        ->first();  
+                        ->where('tilbud.company_id','=',$fetchCompany->id)
+                        ->where('tilbud.id','=',$id);
+                        if (auth()->user()->role === 'salg') {
+                            $tilbud->join('kunder', 'kunder.id', '=', 'tilbud.kundeid')
+                                ->where(function ($query) {
+                                    $query->where(function ($q) {
+                                        $q->where('kunder.kunder_user_role', 'salg')
+                                        ->where('kunder.user_idFk', auth()->id());
+                                    })
+                                    ->orWhere('kunder.salg_assign_user_idFk', auth()->id());
+                                });
+                        }
+            $tilbud = $tilbud->first();  
             if(count((array)$tilbud) <= 0)
             {
                 // return response('<h1>Unauthorized Access</h1>', 402);
@@ -6047,7 +6057,7 @@ class AjaxtilbudController extends Controller
     }
 
     public function tekstPopupTilbud($id, $ptype, $foredit_id=0)
-    {  
+    {    
         if ($this->isActive() == true) 
 		{
     		echo $this->isActive();
@@ -6971,8 +6981,20 @@ class AjaxtilbudController extends Controller
         $input = array();
         
         $input = $request->post();
-    
-     
+ 
+        $drag_value = TilbudController::getTemplateType($input['skabelon']);
+        $drag_value['type'];
+        $old_name = $drag_value['val'];
+        $new_name = $input['dokumenterSorted_cus_smp_new'];
+        $oldArray = explode(',', $old_name);
+        $newArray = explode(',', $new_name);
+
+        // Get values that are in old but not in new
+        $removedValues = array_diff($oldArray, $newArray);
+        $removedString = implode(', ', $removedValues);
+         
+
+ 
         if(isset($input['txtLokalerType']))
         {
             $txtLokalerId = array();
@@ -7142,7 +7164,7 @@ class AjaxtilbudController extends Controller
             }
         }
 
-        
+         
         if($this->has_access('is_admin'))
         { 
             //Luqman Arshad code
@@ -7382,6 +7404,7 @@ class AjaxtilbudController extends Controller
                     'old_template_selected' => @$input["old_template_selected"],
                     'new_template_selected' => @$input["new_template_selected"],
                     'dokumenterSorted_cus_smp_new' => @$dokumenterSorted_cus_smp_new,
+                    'dokumenterSorted_cus_smp_old_remove'=> @$removedString,
                     'priceNormal' => @$input["priceNormal"],
                     'priceVindueIndvendige' => @$input["priceVindueIndvendige"],
                     'priceVindueUdvendige' => @$input["priceVindueUdvendige"],
@@ -7507,8 +7530,8 @@ class AjaxtilbudController extends Controller
                                     'tilbud_temp_id' => 0,
                                     'tilbud_id' => $offerId
                                     ));
-        //$lastQuery = DB::getQueryLog();
-        // dd($lastQuery);
+            //$lastQuery = DB::getQueryLog();
+            // dd($lastQuery);
                 DB::commit();
                 return Redirect::to('tilbud/tekstnew/'.$offerId.'/e');
             
@@ -7529,7 +7552,7 @@ class AjaxtilbudController extends Controller
             if($fetchCompany->member_ship == "pro")
             {  
                 // Luqman arshad code
-                try {
+                try { 
                     DB::beginTransaction();
                     $subs = $this->verifyKunderSubscription($fetchCompany->id, 'pro');
                     
@@ -7615,6 +7638,15 @@ class AjaxtilbudController extends Controller
 
                             if($verify_kunder == 1)
                             {
+                                if(auth()->user()->role === 'salg'){
+                                        $kunder_user_role = 'salg';
+                                        $user_idFk = auth()->user()->id;
+                                        $salg_assign_user_idFk = auth()->user()->id;
+                                    }else{
+                                        $kunder_user_role = "NULL";
+                                        $user_idFk = "NULL";
+                                        $salg_assign_user_idFk = "NULL";
+                                    }
 
                                 $kunde = DB::table('kunder')->insertGetId(array(
                                     'company_id' => $fetchCompany->id,
@@ -7629,6 +7661,9 @@ class AjaxtilbudController extends Controller
                                     'seneste_aktivitet' => time(),
                                     'deaktiveret' => 0,
                                     'mobiltelefon' => '',
+                                    'kunder_user_role' => $kunder_user_role,
+                                    'salg_assign_user_idFk'=> $salg_assign_user_idFk,
+
                                     'being_user' => isset($fetchCompany->member_ship)?$fetchCompany->member_ship:''
                                 ));
 
@@ -7746,6 +7781,7 @@ class AjaxtilbudController extends Controller
                             'old_template_selected' => @$input["old_template_selected"],
                             'new_template_selected' => @$input["new_template_selected"],
                             'dokumenterSorted_cus_smp_new' => @$input["dokumenterSorted_cus_smp_new"],
+                            'dokumenterSorted_cus_smp_old_remove'=> @$removedString,
                             'priceNormal' => @$input["priceNormal"],
                             'priceVindueIndvendige' => @$input["priceVindueIndvendige"],
                             'priceVindueUdvendige' => @$input["priceVindueUdvendige"],
@@ -7984,6 +8020,15 @@ class AjaxtilbudController extends Controller
             
                             if($verify_kunder == 1)
                             {
+                                if(auth()->user()->role === 'salg'){
+                                        $kunder_user_role = 'salg';
+                                        $user_idFk = auth()->user()->id;
+                                        $salg_assign_user_idFk = auth()->user()->id;
+                                    }else{
+                                        $kunder_user_role = "NULL";
+                                        $user_idFk = "NULL";
+                                        $salg_assign_user_idFk = "NULL";
+                                    }
 
                                 $kunde = DB::table('kunder')->insertGetId(array(
                                     'company_id' => $fetchCompany->id,
@@ -7998,6 +8043,10 @@ class AjaxtilbudController extends Controller
                                     'seneste_aktivitet' => time(),
                                     'deaktiveret' => 0,
                                     'mobiltelefon' => '',
+                                    'kunder_user_role' => $kunder_user_role,
+                                  
+                                    'salg_assign_user_idFk'=> $salg_assign_user_idFk,
+
                                     'being_user' => isset($fetchCompany->member_ship)?$fetchCompany->member_ship:''
                                 ));
 
@@ -8120,6 +8169,7 @@ class AjaxtilbudController extends Controller
                             'old_template_selected' => @$input["old_template_selected"],
                             'new_template_selected' => @$input["new_template_selected"],
                             'dokumenterSorted_cus_smp_new' => @$input["dokumenterSorted_cus_smp_new"],
+                            'dokumenterSorted_cus_smp_old_remove'=> @$removedString,
                             'priceNormal' => @$input["priceNormal"],
                             'priceVindueIndvendige' => @$input["priceVindueIndvendige"],
                             'priceVindueUdvendige' => @$input["priceVindueUdvendige"],
@@ -8341,6 +8391,15 @@ class AjaxtilbudController extends Controller
                 
                                 if($verify_kunder == 1)
                                 {
+                                    if(auth()->user()->role === 'salg'){
+                                        $kunder_user_role = 'salg';
+                                        $user_idFk = auth()->user()->id;
+                                        $salg_assign_user_idFk = auth()->user()->id;
+                                    }else{
+                                        $kunder_user_role = "NULL";
+                                        $user_idFk = "NULL";
+                                        $salg_assign_user_idFk = "NULL";
+                                    }
 
                                     $kunde = DB::table('kunder')->insertGetId(array(
                                         'company_id' => $fetchCompany->id,
@@ -8355,6 +8414,8 @@ class AjaxtilbudController extends Controller
                                         'seneste_aktivitet' => time(),
                                         'deaktiveret' => 0,
                                         'mobiltelefon' => '',
+                                        'kunder_user_role' => $kunder_user_role,
+                                        'salg_assign_user_idFk'=> $salg_assign_user_idFk,
                                         'being_user' => isset($fetchCompany->member_ship)?$fetchCompany->member_ship:''
                                     ));
 
@@ -8473,6 +8534,7 @@ class AjaxtilbudController extends Controller
                                 'old_template_selected' => @$input["old_template_selected"],
                                 'new_template_selected' => @$input["new_template_selected"],
                                 'dokumenterSorted_cus_smp_new' => @$input["dokumenterSorted_cus_smp_new"],
+                                'dokumenterSorted_cus_smp_old_remove'=> @$removedString,
                                 'priceNormal' => @$input["priceNormal"],
                                 'priceVindueIndvendige' => @$input["priceVindueIndvendige"],
                                 'priceVindueUdvendige' => @$input["priceVindueUdvendige"],

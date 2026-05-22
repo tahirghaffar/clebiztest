@@ -56,8 +56,12 @@
 
                                     @if($userRole == 'chief' || $userRole == 'clebizadmin')
                                         <option value="admin">administrator</option>
+                                    @elseif($userRole == 'admin')
+                                        <option value="salg">salg</option>
                                     @endif
                                     <option value="employee">medarbejder</option>
+                                    <option value="salg">salg</option>
+
                                 </select>
                             </div>
                         </div>
